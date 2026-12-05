@@ -1,0 +1,68 @@
+name: Build iOS Project
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare folders
+        run: |
+          mkdir -p proyecto
+
+      - name: Extract main ZIP
+        run: |
+          for file in *.zip; do
+            [ -f "$file" ] || continue
+            unzip -o "$file" -d proyecto
+          done
+
+      - name: Extract internal ZIP files
+        run: |
+          find proyecto -type f -name "*.zip" -print0 | while IFS= read -r -d '' file; do
+            folder="$(dirname "$file")/$(basename "$file" .zip)"
+            mkdir -p "$folder"
+            unzip -o "$file" -d "$folder"
+          done
+
+      - name: Find Xcode project
+        run: |
+          echo "Buscando proyecto Xcode..."
+          find proyecto \( -name "*.xcodeproj" -o -name "*.xcworkspace" \)
+
+      - name: Build iOS
+        run: |
+          PROJECT=$(find proyecto -name "ThreeOneOSFive.xcodeproj" -print -quit)
+
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: No se encontró ThreeOneOSFive.xcodeproj"
+            find proyecto -maxdepth 5 -type f
+            exit 1
+          fi
+
+          echo "Proyecto encontrado: $PROJECT"
+
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme 3105 \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -derivedDataPath proyecto/build \
+            build
+
+      - name: Show build results
+        if: always()
+        run: |
+          echo "Revisando resultados..."
+          find proyecto/build -name "*.app" -type d 2>/dev/null || true
