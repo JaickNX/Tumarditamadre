@@ -1,0 +1,19 @@
+- name: Build iOS
+  run: |
+    PROJECT=$(find proyecto -name "ThreeOneOSFive.xcodeproj" -print -quit)
+
+    if [ -z "$PROJECT" ]; then
+      echo "ERROR: No se encontró ThreeOneOSFive.xcodeproj"
+      find proyecto -maxdepth 5 -type f
+      exit 1
+    fi
+
+    xcodebuild \
+      -project "$PROJECT" \
+      -scheme 3105 \
+      -sdk iphoneos \
+      -configuration Release \
+      CODE_SIGNING_ALLOWED=NO \
+      CODE_SIGNING_REQUIRED=NO \
+      CODE_SIGN_IDENTITY="" \
+      BUILD_DIR="$PWD/proyecto/build"
